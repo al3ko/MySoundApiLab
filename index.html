@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Audio Player</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#4f00b6;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.player{
+width:360px;
+padding:25px;
+border-radius:22px;
+background:linear-gradient(135deg,#c2185b,#ff5722);
+color:white;
+box-shadow:0 8px 20px rgba(0,0,0,0.25);
+text-align:center;
+position:relative;
+}
+
+h2{
+margin:0 0 20px;
+font-size:28px;
+word-wrap:break-word;
+}
+
+.top-row{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+font-size:14px;
+}
+
+.speed{
+cursor:pointer;
+font-weight:bold;
+}
+
+.volume-wrap{
+position:relative;
+cursor:pointer;
+font-weight:bold;
+}
+
+.volume-slider-box{
+position:absolute;
+bottom:25px;
+left:50%;
+transform:translateX(-50%);
+display:none;
+height:140px;
+padding:8px;
+background:rgba(255,255,255,0.15);
+border-radius:12px;
+}
+
+.volume-wrap:hover .volume-slider-box{
+display:flex;
+align-items:center;
+}
+
+#volume{
+transform:rotate(-90deg);
+width:110px;
+}
+
+.progress-area{
+margin-bottom:25px;
+}
+
+.progress-bar{
+width:100%;
+height:6px;
+background:rgba(255,255,255,0.35);
+border-radius:10px;
+overflow:hidden;
+}
+
+.progress{
+height:100%;
+width:0%;
+background:#00d4ff;
+transition:0.2s;
+}
+
+.time{
+display:flex;
+justify-content:flex-end;
+font-size:13px;
+margin-top:6px;
+}
+
+.controls{
+display:flex;
+justify-content:center;
+align-items:center;
+gap:22px;
+margin-bottom:18px;
+}
+
+.controls button{
+border:none;
+background:none;
+color:white;
+font-size:28px;
+cursor:pointer;
+}
+
+.play-btn{
+width:62px;
+height:62px;
+border-radius:50%;
+background:white;
+color:#ff5722;
+font-size:28px;
+font-weight:bold;
+}
+
+.bottom{
+font-size:14px;
+opacity:0.95;
+}
+
+.line{
+width:38px;
+height:5px;
+background:white;
+border-radius:10px;
+margin:0 auto 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="player">
+
+<audio id="audio">
+<source src="kendrick.mp3" type="audio/mpeg">
+</audio>
+
+<h2 id="songTitle">sample.mp3</h2>
+
+<div class="top-row">
+<div class="speed" onclick="changeSpeed()">1.0x</div>
+
+<div class="volume-wrap">
+<span id="volText">100%</span>
+<div class="volume-slider-box">
+<input type="range" min="0" max="1" step="0.01" value="1" id="volume">
+</div>
+</div>
+
+<button onclick="muteAudio()" style="border:none;background:none;color:white;font-size:18px;cursor:pointer;">🔇</button>
+</div>
+
+<div class="progress-area">
+<div class="progress-bar">
+<div class="progress" id="progress"></div>
+</div>
+<div class="time">
+<span id="timeDisplay">0:00 / 0:00</span>
+</div>
+</div>
+
+<div class="controls">
+<button onclick="backward()">⏮</button>
+<button class="play-btn" onclick="togglePlay()">▶</button>
+<button onclick="forward()">⏭</button>
+</div>
+
+<div class="bottom">
+<div class="line"></div>
+Now Playing
+</div>
+
+</div>
+
+<script>
+const audio=document.getElementById("audio");
+const progress=document.getElementById("progress");
+const timeDisplay=document.getElementById("timeDisplay");
+const volume=document.getElementById("volume");
+const volText=document.getElementById("volText");
+const songTitle=document.getElementById("songTitle");
+
+let speeds=[0.5,1,1.5,2];
+let speedIndex=1;
+
+songTitle.innerHTML=audio.querySelector("source").getAttribute("src");
+
+function togglePlay(){
+if(audio.paused){
+audio.play();
+}else{
+audio.pause();
+}
+}
+
+function backward(){
+audio.currentTime-=10;
+}
+
+function forward(){
+audio.currentTime+=10;
+}
+
+function muteAudio(){
+audio.muted=!audio.muted;
+}
+
+function changeSpeed(){
+speedIndex++;
+if(speedIndex>=speeds.length) speedIndex=0;
+audio.playbackRate=speeds[speedIndex];
+document.querySelector(".speed").innerHTML=speeds[speedIndex].toFixed(1)+"x";
+}
+
+volume.addEventListener("input",function(){
+audio.volume=this.value;
+volText.innerHTML=Math.round(this.value*100)+"%";
+});
+
+audio.addEventListener("timeupdate",function(){
+let percent=(audio.currentTime/audio.duration)*100;
+progress.style.width=percent+"%";
+timeDisplay.innerHTML=format(audio.currentTime)+" / "+format(audio.duration);
+});
+
+document.addEventListener("keydown",function(e){
+
+if(e.code==="Space"){
+e.preventDefault();
+togglePlay();
+}
+
+if(e.code==="ArrowUp"){
+audio.volume=Math.min(audio.volume+0.1,1);
+volume.value=audio.volume;
+volText.innerHTML=Math.round(audio.volume*100)+"%";
+}
+
+if(e.code==="ArrowDown"){
+audio.volume=Math.max(audio.volume-0.1,0);
+volume.value=audio.volume;
+volText.innerHTML=Math.round(audio.volume*100)+"%";
+}
+
+if(e.code==="ArrowRight") audio.currentTime+=5;
+if(e.code==="ArrowLeft") audio.currentTime-=5;
+
+});
+
+function format(sec){
+if(isNaN(sec)) return "0:00";
+let min=Math.floor(sec/60);
+let secs=Math.floor(sec%60);
+if(secs<10) secs="0"+secs;
+return min+":"+secs;
+}
+</script>
+
+</body>
+</html>
